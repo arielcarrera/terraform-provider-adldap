@@ -34,9 +34,23 @@ jobs:
           mkdir -p ~/.gnupg
           chmod 700 ~/.gnupg
 
+          cat > ~/.gnupg/gpg-agent.conf <<'EOF'
+          allow-preset-passphrase
+          allow-loopback-pinentry
+          default-cache-ttl 600
+          max-cache-ttl 7200
+          EOF
+          gpgconf --launch gpg-agent
+
           echo "$GPG_PRIVATE_KEY" | gpg --batch --import
 
           GPG_FINGERPRINT="$(gpg --list-secret-keys --keyid-format LONG | grep '^sec' | head -1 | awk '{print $2}' | cut -d'/' -f2)"
+          GPG_PRESET_PASSPHRASE="$(command -v gpg-preset-passphrase || echo /usr/lib/gnupg/gpg-preset-passphrase)"
+          gpg-connect-agent reloadagent /bye
+          while read -r GPG_KEYGRIP; do
+            printf '%s' "$GPG_PASSPHRASE" | "$GPG_PRESET_PASSPHRASE" --preset "$GPG_KEYGRIP"
+          done < <(gpg --list-secret-keys --with-keygrip --with-colons | awk -F: '$1 == "grp" { print $10 }')
+
           git config --global user.signingkey "$GPG_FINGERPRINT"
           git config --global commit.gpgsign true
           echo "GPG_FINGERPRINT=$GPG_FINGERPRINT" >> "$GITHUB_ENV"

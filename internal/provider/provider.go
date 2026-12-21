@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
-	"log"
 	"os"
 	"strings"
 	"sync"
@@ -182,10 +181,6 @@ func (p *LDAPProvider) Configure(ctx context.Context, req provider.ConfigureRequ
 
 	ctx = tflog.MaskLogStrings(ctx, ldapBindPassword)
 
-	loggerAdapter := TFLoggerAdapter{ctx: ctx}
-	logger := log.New(loggerAdapter, "", log.LstdFlags)
-	ldap.Logger(logger)
-
 	var o []ldap.DialOpt
 
 	if ldapTLSInsecureVerify {
@@ -201,7 +196,6 @@ func (p *LDAPProvider) Configure(ctx context.Context, req provider.ConfigureRequ
 		)
 		return
 	} else {
-		conn.Debug = true
 		if ldapTLSUseStartTLS {
 			tflog.Debug(ctx, "Connecting using StartTLS")
 			c := tls.Config{}
@@ -216,7 +210,7 @@ func (p *LDAPProvider) Configure(ctx context.Context, req provider.ConfigureRequ
 				return
 			}
 		}
-		tflog.Debug(ctx, "Binding to LDAP server", map[string]interface{}{"bindDN": ldapBindDN, "password": ldapBindPassword})
+		tflog.Debug(ctx, "Binding to LDAP server", map[string]interface{}{"bindDN": ldapBindDN})
 		if err := conn.Bind(ldapBindDN, ldapBindPassword); err != nil {
 			resp.Diagnostics.AddError(
 				"Can't bind to LDAP server",

@@ -4,7 +4,7 @@ resource "ldap_object" "example" {
   attributes = {
     cn           = ["example"]
     sn           = ["test"]
-    userPassword = "secret"
+    userPassword = ["secret"]
   }
   ignore_changes = ["userPassword"]
 }

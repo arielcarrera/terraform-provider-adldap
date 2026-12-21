@@ -154,7 +154,10 @@ func (L *LDAPObjectResource) Read(ctx context.Context, request resource.ReadRequ
 			}
 		}
 		
-		tflog.Debug(ctx, "Read entry", map[string]interface{}{"entry": ToLDIF(entry)})
+		tflog.Debug(ctx, "Read LDAP entry", map[string]interface{}{
+			"dn":              entry.DN,
+			"attribute_count": len(entry.Attributes),
+		})
 	}
 }
 
@@ -237,8 +240,8 @@ func (L *LDAPObjectResource) Update(ctx context.Context, request resource.Update
 				}
 				if valuesChanged {
 					tflog.Debug(ctx, "Changing attribute", map[string]interface{}{
-						"type":   attributeType,
-						"values": planValues,
+						"type":       attributeType,
+						"value_count": len(planValues),
 					})
 					// Use decoded values for LDAP operations
 					decodedValues := decodeAttributeValues(attributeType, encodedPlanValues)
@@ -265,22 +268,15 @@ func (L *LDAPObjectResource) Update(ctx context.Context, request resource.Update
 			}
 		}
 		
-		// DIAGNOSTIC: Log exactly what modifications are being attempted
-		tflog.Warn(ctx, "DIAGNOSTIC: About to send LDAP ModifyRequest", map[string]interface{}{
-			"dn": planData.DN.ValueString(),
-			"modify_request_details": fmt.Sprintf("%+v", r),
-		})
-		
-		// DIAGNOSTIC: Extract and log individual modify operations 
+		// Log only operation metadata; modification values may contain secrets.
 		var modifyOps []map[string]interface{}
 		for _, change := range r.Changes {
 			modifyOps = append(modifyOps, map[string]interface{}{
 				"operation": change.Operation,
 				"attribute": change.Modification.Type,
-				"values": change.Modification.Vals,
 			})
 		}
-		tflog.Warn(ctx, "DIAGNOSTIC: ModifyRequest operations breakdown", map[string]interface{}{
+		tflog.Debug(ctx, "LDAP ModifyRequest operations", map[string]interface{}{
 			"dn": planData.DN.ValueString(),
 			"operations": modifyOps,
 		})
@@ -293,7 +289,6 @@ func (L *LDAPObjectResource) Update(ctx context.Context, request resource.Update
 					"dn": planData.DN.ValueString(),
 					"system_attribute": change.Modification.Type,
 					"operation": change.Operation,
-					"values": change.Modification.Vals,
 				})
 				// Skip this change to prevent LDAP error
 			} else {
@@ -321,7 +316,7 @@ func (L *LDAPObjectResource) Update(ctx context.Context, request resource.Update
 			if err := L.providerData.Conn.Modify(r); err != nil {
 				response.Diagnostics.AddError(
 					"Can not modify entry",
-					fmt.Sprintf("LDAP server reported: %s\nDN: %s\nOperations attempted: %+v", err, planData.DN.ValueString(), modifyOps),
+					fmt.Sprintf("LDAP server reported: %s\nDN: %s\nOperations attempted: %d", err, planData.DN.ValueString(), len(modifyOps)),
 				)
 				return
 			}
@@ -370,7 +365,8 @@ func (L *LDAPObjectResource) ImportState(ctx context.Context, request resource.I
 		}
 		
 		tflog.Debug(ctx, "Imported entry", map[string]interface{}{
-			"entry": ToLDIF(entry),
+			"dn":              entry.DN,
+			"attribute_count": len(entry.Attributes),
 		})
 	}
 }
@@ -522,7 +518,7 @@ func (L *LDAPObjectResource) addLdapEntry(ctx context.Context, data *LDAPObjectR
 	tflog.Info(ctx, "Adding new item", map[string]interface{}{
 		"dn":          data.DN.ValueString(),
 		"objectClass": objectClasses,
-		"attributes":  attributes,
+		"attribute_count": len(attributes),
 	})
 	a := ldap.NewAddRequest(data.DN.ValueString(), []ldap.Control{})
 	a.Attribute("objectClass", objectClasses)
@@ -539,7 +535,8 @@ func (L *LDAPObjectResource) addLdapEntry(ctx context.Context, data *LDAPObjectR
 	}
 
 	tflog.Debug(ctx, "Adding LDAP entry", map[string]interface{}{
-		"entry": ToLDIF(a),
+		"dn":              data.DN.ValueString(),
+		"attribute_count": len(attributes),
 	})
 
 	return L.providerData.Conn.Add(a)

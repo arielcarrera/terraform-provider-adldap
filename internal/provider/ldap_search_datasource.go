@@ -146,7 +146,8 @@ func (L *LDAPSearchDataSource) Read(ctx context.Context, request datasource.Read
 		for _, entry := range result.Entries {
 			ctx := MaskAttributesFromArray(ctx, entry.Attributes)
 			tflog.Debug(ctx, "Found entry", map[string]interface{}{
-				"entry": ToLDIF(entry),
+				"dn":              entry.DN,
+				"attribute_count": len(entry.Attributes),
 			})
 			
 			// Build complete entry map

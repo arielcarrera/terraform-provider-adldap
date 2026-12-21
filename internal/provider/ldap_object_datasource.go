@@ -120,7 +120,8 @@ func (L *LDAPObjectDataSource) Read(ctx context.Context, request datasource.Read
 			}
 		}
 		tflog.Debug(ctx, "Read entry", map[string]interface{}{
-			"entry": ToLDIF(entry),
+			"dn":              entry.DN,
+			"attribute_count": len(entry.Attributes),
 		})
 	}
 }

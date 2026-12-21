@@ -2,21 +2,19 @@ version: '2'
 services:
   openldap:
     environment:
-      LDAP_ORGANISATION: "Example Inc."
-      LDAP_DOMAIN: "example.com"
-      LDAP_ADMIN_PASSWORD: "admin"
-      LDAP_CONFIG_PASSWORD: "config"
-      LDAP_TLS_VERIFY_CLIENT: "try"
+      OPENLDAP_BOOTSTRAP_ORGANIZATION: "Example Inc."
+      OPENLDAP_BOOTSTRAP_SUFFIX: "dc=example,dc=com"
+      OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED: "{SSHA}laP6Xk3cmNLbG8LVx5oU9wvCxtE5Yblg"
     image: osixia/openldap:latest
     ports:
-      - "1389:389"
+      - "1389:3890"
       - "1636:636"
     expose:
-      - "1389"
+      - "3890"
     healthcheck:
       test:
         - CMD-SHELL
-        - ldapsearch -x -H ldap://localhost:389 -D cn=admin,dc=example,dc=com -w admin -b dc=example,dc=com -s base >/dev/null 2>&1
+        - ldapsearch -x -H ldap://localhost:3890 -D cn=admin,dc=example,dc=com -w admin -b dc=example,dc=com -s base >/dev/null 2>&1
       interval: 5s
       timeout: 5s
       retries: 30
@@ -25,7 +23,7 @@ services:
     depends_on:
       - openldap
     environment:
-      PHPLDAPADMIN_LDAP_HOSTS: "openldap"
-    image: osixia/phpldapadmin:latest
+      PHPLDAPADMIN_LDAP_HOSTS: "openldap:3890"
+    image: phpldapadmin/phpldapadmin:latest
     ports:
       - "8443:443"

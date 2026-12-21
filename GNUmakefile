@@ -29,7 +29,7 @@ docker-build:
 		-v "$(CURDIR):/workspace" \
 		-w /workspace \
 		"$(GO_IMAGE)" \
-		sh -c 'go mod download && go build -trimpath -o "/workspace/$(BUILD_DIR)/$(PROVIDER_BINARY)" .'
+		sh -c 'go mod download && go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-name=ldap --rendered-provider-name="LDAP" && go build -trimpath -o "/workspace/$(BUILD_DIR)/$(PROVIDER_BINARY)" .'
 
 # Validate the Terraform examples against the provider binary built above.
 .PHONY: docker-test

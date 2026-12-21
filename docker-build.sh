@@ -50,6 +50,7 @@ docker_command=(
     echo '[container] workspace:'; ls -ld /workspace; \
     echo '[container] dist mount:'; ls -ld ${CONTAINER_OUTPUT_DIR}; \
     go mod download; \
+    go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-name=ldap --rendered-provider-name=\"LDAP\"; \
     go build -x -v -trimpath -o ${CONTAINER_OUTPUT_PATH} .; \
     test -s ${CONTAINER_OUTPUT_PATH}; \
     echo '[container] generated output:'; ls -lh ${CONTAINER_OUTPUT_PATH}"
